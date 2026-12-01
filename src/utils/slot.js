@@ -39,7 +39,7 @@ export function validateSlot(startDt, endDt, opts) {
     return { ok: false, message: 'Error: End time must be after Start time.' };
   }
   if (durationMin > MAX_DURATION_MIN) {
-    return { ok: false, message: 'Error: Duration cannot exceed 120 minutes.' };
+    return { ok: false, message: 'Error: Maximum booking duration is 120 minutes (2 hours). Please shorten your booking.' };
   }
 
   const slotOverlaps = startDt < booking.end && booking.start < endDt;
