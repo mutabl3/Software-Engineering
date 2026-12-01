@@ -72,18 +72,23 @@ describe('validateSlot', () => {
     expect(r.message).toBe('Error: End time must be after Start time.');
   });
 
-  it('AC2: duration > 120 min -> "Error: Duration cannot exceed 120 minutes."', () => {
+  it('AC2: duration > 120 min -> "Error: Maximum booking duration is 120 minutes (2 hours). Please shorten your booking."', () => {
     const start = futureDate(60);
     const end = futureDate(60 + 121);
     const r = validateSlot(start, end);
     expect(r.ok).toBe(false);
-    expect(r.message).toBe('Error: Duration cannot exceed 120 minutes.');
+    expect(r.message).toBe('Error: Maximum booking duration is 120 minutes (2 hours). Please shorten your booking.');
   });
 
   it('AC2: duration exactly 120 min -> ok (boundary inclusive)', () => {
-    const start = futureDate(60);
-    const end = futureDate(60 + 120);
-    const r = validateSlot(start, end);
+    const now = new Date('2026-01-01T08:00:00');
+    const booking = {
+      start: new Date('2026-01-01T10:00:00'),
+      end: new Date('2026-01-01T11:00:00'),
+    };
+    const start = new Date('2026-01-01T13:00:00');
+    const end = new Date('2026-01-01T15:00:00');
+    const r = validateSlot(start, end, { now, booking });
     expect(r.ok).toBe(true);
   });
 
@@ -116,5 +121,43 @@ describe('validateSlot', () => {
     const tomorrow = futureISO(1);
     const r = validateSlot(combineDateTime(tomorrow, '13:00'), combineDateTime(tomorrow, '14:00'));
     expect(r.ok).toBe(true);
+  });
+});
+
+describe('Duration feedback regression', () => {
+  it('rejects exactly 121 minutes with actionable feedback', () => {
+    const now = new Date('2026-01-01T08:00:00');
+    const booking = {
+      start: new Date('2026-01-01T10:00:00'),
+      end: new Date('2026-01-01T11:00:00'),
+    };
+    const start = new Date('2026-01-01T13:00:00');
+    const end = new Date('2026-01-01T15:01:00');
+
+    const result = validateSlot(start, end, { now, booking });
+
+    expect(result.ok).toBe(false);
+    expect(result.message).toBe(
+      'Error: Maximum booking duration is 120 minutes (2 hours). Please shorten your booking.'
+    );
+  });
+});
+
+describe('Booking data preservation', () => {
+  it('AC5: preserves booking data after a 121-minute request', () => {
+    const now = new Date('2026-01-01T08:00:00');
+    const booking = {
+      start: new Date('2026-01-01T10:00:00'),
+      end: new Date('2026-01-01T11:00:00'),
+    };
+    const snapshot = JSON.stringify(booking);
+
+    const start = new Date('2026-01-01T13:00:00');
+    const end = new Date('2026-01-01T15:01:00');
+
+    const result = validateSlot(start, end, { now, booking });
+
+    expect(result.ok).toBe(false);
+    expect(JSON.stringify(booking)).toBe(snapshot);
   });
 });
