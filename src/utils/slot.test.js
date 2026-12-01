@@ -81,9 +81,14 @@ describe('validateSlot', () => {
   });
 
   it('AC2: duration exactly 120 min -> ok (boundary inclusive)', () => {
-    const start = futureDate(60);
-    const end = futureDate(60 + 120);
-    const r = validateSlot(start, end);
+    const now = new Date('2026-01-01T08:00:00');
+    const booking = {
+      start: new Date('2026-01-01T10:00:00'),
+      end: new Date('2026-01-01T11:00:00'),
+    };
+    const start = new Date('2026-01-01T13:00:00');
+    const end = new Date('2026-01-01T15:00:00');
+    const r = validateSlot(start, end, { now, booking });
     expect(r.ok).toBe(true);
   });
 
@@ -135,5 +140,24 @@ describe('Duration feedback regression', () => {
     expect(result.message).toBe(
       'Error: Maximum booking duration is 120 minutes (2 hours). Please shorten your booking.'
     );
+  });
+});
+
+describe('Booking data preservation', () => {
+  it('AC5: preserves booking data after a 121-minute request', () => {
+    const now = new Date('2026-01-01T08:00:00');
+    const booking = {
+      start: new Date('2026-01-01T10:00:00'),
+      end: new Date('2026-01-01T11:00:00'),
+    };
+    const snapshot = JSON.stringify(booking);
+
+    const start = new Date('2026-01-01T13:00:00');
+    const end = new Date('2026-01-01T15:01:00');
+
+    const result = validateSlot(start, end, { now, booking });
+
+    expect(result.ok).toBe(false);
+    expect(JSON.stringify(booking)).toBe(snapshot);
   });
 });
