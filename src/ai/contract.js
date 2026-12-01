@@ -1,0 +1,1 @@
+export const ALLOWED_REASONS = ['FREE', 'OVERLAP', 'BLOCKED', 'INVALID_TIME'];
